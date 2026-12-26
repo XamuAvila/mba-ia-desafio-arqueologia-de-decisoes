@@ -20,8 +20,6 @@ Sanctum: token opaco guardado no banco, um por dispositivo.
 
 Em 2021-02-18 definiu-se que os tokens ficariam no schema da clínica e que o app mandaria o slug da clínica no login e no header `X-Clinica`. Esse ponto foi emendado pela [ADR-015](ADR-015-schema-unico-com-tenant-id.md): a clínica passou a sair do dono do token.
 
-A configuração não define expiração dos tokens. Needs Input: nenhuma fonte registra a política de expiração.
-
 ## Consequências
 
 ### Positivas
