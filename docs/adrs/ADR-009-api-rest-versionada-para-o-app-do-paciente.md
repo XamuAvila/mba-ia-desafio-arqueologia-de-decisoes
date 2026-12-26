@@ -17,7 +17,7 @@ O app do paciente precisava ver horários livres, marcar, listar e cancelar. O s
 
 ## Decisão
 
-API REST sob `/api/v1`, no mesmo monólito, em `routes/api.php`. O contrato não pode quebrar: mudança grande vira `/api/v2`, com a v1 viva até os pacientes atualizarem.
+API REST com a versão na URL (prefixo /api/v1), no mesmo monólito, em `routes/api.php`. O contrato não pode quebrar: mudança grande vira /api/v2, com a v1 viva até os pacientes atualizarem.
 
 Needs Input: nenhuma fonte registra alternativa a colocar a API no mesmo monólito.
 
@@ -25,7 +25,7 @@ Needs Input: nenhuma fonte registra alternativa a colocar a API no mesmo monóli
 
 ### Positivas
 
-- Em 2023, o app 3.0 continuava usando `/api/v1`, sem precisar de v2.
+- Em 2023, o app 3.0 continuava usando /api/v1, sem precisar de v2.
 
 ### Negativas
 
