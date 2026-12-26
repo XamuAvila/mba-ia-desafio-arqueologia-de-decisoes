@@ -1,0 +1,50 @@
+@startuml horalis-c2
+!include <C4/C4_Container>
+
+title C2 - Containers da Horalis (docker-compose.yml no HEAD)
+
+Person(equipe, "Equipe da clínica", "Recepção, admin e profissionais")
+Person(paciente, "Paciente")
+System_Ext(appmovel, "App do paciente", "App mobile; fora deste repositório")
+
+System_Boundary(horalis, "Horalis") {
+    Container(nginx, "nginx", "nginx 1.27", "Servidor HTTP; porta 8080 no host")
+    Container(app, "app", "PHP 8.2 FPM, Laravel 10", "Painel Blade e API /api/v1")
+    Container(worker, "worker", "Laravel queue:work", "Consome as filas notificacoes e default")
+    Container(scheduler, "scheduler", "Laravel schedule:work", "Enfileira lembretes a cada 10 min")
+    ContainerDb(postgres, "postgres", "PostgreSQL 16", "Dados de todas as clínicas, separados por tenant_id")
+    ContainerDb(redis, "redis", "Redis 7.2", "Filas, sessões, cache, locks e rate limit")
+    ContainerDb(s3, "s3", "S3 (dev: adobe/s3mock)", "Anexos; bucket horalis-anexos. s3mock é o substituto local do AWS S3")
+}
+
+System_Ext(whatsapp, "WhatsApp Cloud API", "Meta")
+System_Ext(twilio, "Twilio", "SMS")
+System_Ext(sentry, "Sentry", "Erros")
+
+Rel(equipe, nginx, "Usa o painel", "HTTP/HTML")
+Rel(paciente, appmovel, "Usa", "App mobile")
+Rel(appmovel, nginx, "Chama a API com token Sanctum", "HTTP/JSON /api/v1")
+Rel(nginx, app, "Repassa requisições PHP", "FastCGI/TCP 9000")
+Rel(equipe, s3, "Baixa anexo por URL pré-assinada", "HTTP(S)")
+
+Rel(app, postgres, "Lê e grava", "SQL/TCP 5432")
+Rel(app, redis, "Sessões, cache e rate limit", "RESP/TCP 6379")
+Rel(app, s3, "Grava anexos", "S3 API/HTTP 9090")
+
+Rel(scheduler, postgres, "Busca agendamentos das próximas 24 h", "SQL/TCP 5432")
+Rel(scheduler, redis, "Enfileira jobs e mantém locks", "RESP/TCP 6379")
+
+Rel(worker, redis, "Consome jobs", "RESP/TCP 6379")
+Rel(worker, postgres, "Lê agendamento e marca envio", "SQL/TCP 5432")
+Rel(worker, whatsapp, "Envia lembrete", "HTTPS/JSON")
+Rel(worker, twilio, "Envia SMS se não houver aceite ou o WhatsApp falhar", "HTTPS/form")
+
+Rel(app, sentry, "Reporta exceções", "HTTPS")
+Rel(worker, sentry, "Reporta exceções", "HTTPS")
+Rel(scheduler, sentry, "Reporta exceções", "HTTPS")
+
+Rel(whatsapp, paciente, "Entrega mensagem", "WhatsApp")
+Rel(twilio, paciente, "Entrega mensagem", "SMS")
+
+SHOW_LEGEND()
+@enduml
