@@ -17,7 +17,7 @@ O SMS funcionava, mas é caro por mensagem e lido bem menos que o WhatsApp. Um p
 
 ## Decisão
 
-WhatsApp é o canal principal em todas as clínicas, só para pacientes com `aceita_whatsapp`; sem aceite, ou se a mensagem falhar, sai SMS. A cadeia é uma implementação de `CanalLembrete` ([ADR-007](ADR-007-interface-canallembrete-para-canais-de-lembrete.md)); a lista `whatsapp`, `sms` é fixa na configuração e substitui a escolha de um canal único por ambiente ([ADR-008](ADR-008-sms-via-twilio-como-canal-de-lembrete.md)).
+WhatsApp é o canal principal em todas as clínicas, só para pacientes com `aceita_whatsapp`; sem aceite, ou se a mensagem falhar, sai SMS. A cadeia é uma implementação de `CanalLembrete` ([ADR-007](ADR-007-interface-canallembrete-para-canais-de-lembrete.md)); a lista `whatsapp`, `sms` é fixa na configuração e substitui a escolha de um canal único por ambiente ([ADR-008](ADR-008-sms-via-twilio-como-canal-de-lembrete.md)). O aceite é registrado no cadastro do paciente no painel; no app entraria «na próxima versão».
 
 ## Consequências
 
@@ -30,9 +30,12 @@ WhatsApp é o canal principal em todas as clínicas, só para pacientes com `ace
 ### Negativas
 
 - Exige template aprovado no gerenciador da Meta e opt-in do paciente.
-- O aceite era dado só pelo painel; no app entraria «na próxima versão». Needs Input: nenhuma fonte registra se entrou; a API do HEAD não grava o aceite.
 
 Fato posterior: o canal de e-mail, já fora da cadeia, foi removido em 2023-12-05 (`5b4aca3`). Needs Input: nenhuma fonte registra o motivo.
+
+## Divergências entre fontes
+
+- **Datas do piloto.** O Slack relata um piloto em 40 clínicas em julho e agosto de 2023; no git, o canal de WhatsApp só aparece em `174d1ba` (2023-09-05) e o opt-in em `e1dc55f` (2023-09-06), sem nada de WhatsApp na `main` antes disso. Adotado o git para a data em que o código entrou na `main`, e o Slack para o motivo e os números. Needs Input: onde rodou o código do piloto (branch, flag, fora do repositório) e como os pacientes do piloto deram aceite antes de `e1dc55f`.
 
 ## Evidências
 
