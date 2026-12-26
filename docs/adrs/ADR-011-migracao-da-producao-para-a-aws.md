@@ -29,7 +29,6 @@ Mudança posterior: o upgrade para o Laravel 10 (`40d1dc9`, 2023-07-11) deixou `
 ### Positivas
 
 - Redis gerenciado (ElastiCache) disponível, reaproveitado para as sessões ([ADR-013](ADR-013-sessoes-no-redis.md)).
-- Bucket S3 na mesma nuvem, usado depois para os anexos ([ADR-012](ADR-012-anexos-no-s3-com-url-temporaria.md)).
 
 ### Negativas
 
