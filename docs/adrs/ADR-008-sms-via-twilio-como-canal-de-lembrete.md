@@ -3,7 +3,7 @@
 - Status: Accepted
 - Data: 2020-03-10
 - Decisores: Rafael Lima, Helena Duarte, Juliana Prado, Marcos Teixeira
-- Relações: Amended by [ADR-016](ADR-016-whatsapp-cloud-api-com-fallback-para-sms.md); Depends on [ADR-007](ADR-007-interface-canallembrete-para-canais-de-lembrete.md); Relates to [ADR-005](ADR-005-envio-sincrono-dos-lembretes-por-e-mail.md)
+- Relações: Amended by [ADR-016](ADR-016-whatsapp-cloud-api-com-fallback-para-sms.md); Depends on [ADR-007](ADR-007-interface-canallembrete-para-canais-de-lembrete.md); Relates to [ADR-005](ADR-005-envio-sincrono-dos-lembretes-no-comando-agendado.md)
 
 ## Contexto e problema
 

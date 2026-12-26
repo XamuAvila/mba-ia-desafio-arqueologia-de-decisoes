@@ -3,7 +3,7 @@
 - Status: Accepted
 - Data: 2020-02-12
 - Decisores: Rafael Lima, Marcos Teixeira, Juliana Prado
-- Relações: Supersedes [ADR-005](ADR-005-envio-sincrono-dos-lembretes-por-e-mail.md)
+- Relações: Supersedes [ADR-005](ADR-005-envio-sincrono-dos-lembretes-no-comando-agendado.md)
 
 ## Contexto e problema
 
