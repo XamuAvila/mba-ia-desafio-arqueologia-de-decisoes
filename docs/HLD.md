@@ -24,7 +24,7 @@ scheduler → redis (fila) → worker → WhatsApp Cloud API / Twilio
 
 Fontes: produção na AWS com RDS, ElastiCache, aplicação e worker ([ADR-011](adrs/ADR-011-migracao-da-producao-para-a-aws.md)); anexos no S3 com bloqueio de acesso público e criptografia ([ADR-012](adrs/ADR-012-anexos-no-s3-com-url-temporaria.md)); duas instâncias atrás de balanceador (`docs/postmortems/2022-04-12-deploy-travado.md`, retrato de 2022).
 
-**Needs Input / não está no repositório:** número atual de instâncias, tamanho dos recursos, como o agendador roda, TLS, região, backup, gestão de segredos e pipeline de deploy. O postmortem de 2022 cita uma pipeline de deploy que não está no repositório, e nenhuma fonte diz onde ela fica nem quando foi criada.
+**Needs Input / não está no repositório:** o ambiente de staging (o Slack o cita em `contexto/slack/arquitetura.md`, 2022-09-14 e 2023-07-05, sem descrevê-lo), número atual de instâncias, tamanho dos recursos, como o agendador roda, TLS, região, backup, gestão de segredos e pipeline de deploy. O postmortem de 2022 cita uma pipeline de deploy que não está no repositório, e nenhuma fonte diz onde ela fica nem quando foi criada.
 
 ## Componentes
 
@@ -38,7 +38,7 @@ Fontes: produção na AWS com RDS, ElastiCache, aplicação e worker ([ADR-011](
 | `scheduler` | `horalis-app:dev` | `schedule:work` |
 | `postgres` | PostgreSQL 16.15 | banco `horalis` (volume `postgres-data`) e `horalis_test` |
 | `redis` | Redis 7.2 | fila, sessões, cache, locks e rate limit |
-| `s3` | adobe/s3mock 4.7.0 | substituto de S3 **em desenvolvimento**, bucket `horalis-anexos`, porta 9090 |
+| `s3` | adobe/s3mock 4.7.0 | armazenamento de anexos: **em desenvolvimento**, substituto local do AWS S3 usado em produção ([ADR-012](adrs/ADR-012-anexos-no-s3-com-url-temporaria.md)); bucket `horalis-anexos`, porta 9090 |
 
 `worker` e `scheduler` só sobem depois do healthcheck do `app`.
 
@@ -151,10 +151,9 @@ A API não lista profissionais nem serviços. Needs Input: como o app obtém ess
 |---|---|---|
 | Meta WhatsApp Cloud API | lembrete por template | HTTPS/JSON em `graph.facebook.com/v18.0`; `WHATSAPP_*` |
 | Twilio | lembrete por SMS | HTTPS (formulário, Basic Auth) em `api.twilio.com`; `TWILIO_*` |
-| AWS S3 (produção) / s3mock (dev) | anexos | API S3; `AWS_*` |
 | Sentry | erros | SDK `sentry/sentry-laravel`; `SENTRY_LARAVEL_DSN` |
 
-As chaves de lembrete são lidas em `config/lembretes.php`.
+As chaves de lembrete são lidas em `config/lembretes.php`. O S3 não entra nesta tabela: o bucket de anexos é armazenamento da própria Horalis, dentro da fronteira do sistema (contêiner `s3` no [C2](c4/horalis-c2.puml); s3mock em desenvolvimento, AWS S3 em produção; configuração `AWS_*`).
 
 ## Escalabilidade
 
@@ -181,7 +180,7 @@ As chaves de lembrete são lidas em `config/lembretes.php`.
 - Logs do Laravel em `stderr` (`.env.example`); o nginx mantém log de acesso padrão.
 - Eventos logados: mudança de status (com `tenant_id` e usuário), aviso de lista de espera, falha de canal de lembrete.
 - Sentry recebe as exceções não tratadas (`app/Exceptions/Handler.php`); PII e bindings SQL desligados por padrão; `SENTRY_TRACES_SAMPLE_RATE=0` no `.env.example`.
-- `GET /health` responde `ok` fixo, sem testar banco, Redis ou S3.
+- `GET /health` responde o JSON fixo `{"status":"ok"}` (`routes/web.php`), sem checar banco, Redis ou S3. Por estar no grupo `web`, a requisição passa pela sessão no Redis, mas isso não é uma verificação de saúde.
 - Healthchecks no compose: `app` (boot concluído), `postgres`, `redis`. `nginx`, `worker`, `scheduler` e `s3` não têm.
 - Jobs perdidos ficam em `failed_jobs`. Não há métricas nem alertas no repositório.
 
