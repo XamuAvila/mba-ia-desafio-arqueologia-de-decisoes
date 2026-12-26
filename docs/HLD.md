@@ -22,9 +22,9 @@ scheduler → redis (fila) → worker → WhatsApp Cloud API / Twilio
 
 ### Produção
 
-Fontes: produção na AWS com RDS, ElastiCache, aplicação e worker ([ADR-010](adrs/ADR-010-migracao-da-producao-para-a-aws.md)); anexos no S3 com bloqueio de acesso público e criptografia ([ADR-011](adrs/ADR-011-anexos-no-s3-com-url-temporaria.md)); duas instâncias atrás de balanceador (`docs/postmortems/2022-04-12-deploy-travado.md`, retrato de 2022).
+Fontes: produção na AWS com RDS, ElastiCache, aplicação e worker ([ADR-011](adrs/ADR-011-migracao-da-producao-para-a-aws.md)); anexos no S3 com bloqueio de acesso público e criptografia ([ADR-012](adrs/ADR-012-anexos-no-s3-com-url-temporaria.md)); duas instâncias atrás de balanceador (`docs/postmortems/2022-04-12-deploy-travado.md`, retrato de 2022).
 
-**Needs Input / não está no repositório:** número atual de instâncias, tamanho dos recursos, como o agendador roda, TLS, região, backup, gestão de segredos e pipeline de deploy.
+**Needs Input / não está no repositório:** número atual de instâncias, tamanho dos recursos, como o agendador roda, TLS, região, backup, gestão de segredos e pipeline de deploy. O postmortem de 2022 cita uma pipeline de deploy que não está no repositório, e nenhuma fonte diz onde ela fica nem quando foi criada.
 
 ## Componentes
 
@@ -42,7 +42,7 @@ Fontes: produção na AWS com RDS, ElastiCache, aplicação e worker ([ADR-010](
 
 `worker` e `scheduler` só sobem depois do healthcheck do `app`.
 
-Escolhas: [PostgreSQL](adrs/ADR-001-postgresql-como-banco-de-dados.md), [fila Redis com worker](adrs/ADR-006-fila-redis-com-worker-para-lembretes.md), [sessões no Redis](adrs/ADR-012-sessoes-no-redis.md), [anexos no S3](adrs/ADR-011-anexos-no-s3-com-url-temporaria.md).
+Escolhas: [PostgreSQL](adrs/ADR-001-postgresql-como-banco-de-dados.md), [fila Redis com worker](adrs/ADR-006-fila-redis-com-worker-para-lembretes.md), [interface de canais de lembrete](adrs/ADR-007-interface-canallembrete-para-canais-de-lembrete.md), [sessões no Redis](adrs/ADR-013-sessoes-no-redis.md), [anexos no S3](adrs/ADR-012-anexos-no-s3-com-url-temporaria.md).
 
 ### Módulos da aplicação (`app/`)
 
@@ -54,7 +54,7 @@ Escolhas: [PostgreSQL](adrs/ADR-001-postgresql-como-banco-de-dados.md), [fila Re
 | `Agenda/Disponibilidade` | horários livres, conflito, bloqueios e feriados (`config/feriados.php`) |
 | `Anexos/ArmazenamentoAnexos` | grava no disco `s3` e gera URL temporária |
 | `Criptografia/HashCpf`, `Rules/Cpf` | hash com chave para busca e validação de CPF |
-| `Lembretes` | interface `CanalLembrete`, `FabricaDeCanais`, `CanalComFallback`, `Canais/{WhatsAppCloud,SmsTwilio,LogCanal}`, `Telefone` |
+| `Lembretes` | interface `CanalLembrete` ([ADR-007](adrs/ADR-007-interface-canallembrete-para-canais-de-lembrete.md)), `FabricaDeCanais`, `CanalComFallback`, `Canais/{WhatsAppCloud,SmsTwilio,LogCanal}`, `Telefone` |
 | `Jobs`, `Console` | `EnviarLembreteAgendamento`; `lembretes:enfileirar`, `relatorios:faltas`, `pacientes:criptografar` |
 | `Events`, `Listeners` | `AgendamentoStatusAlterado` → `RegistrarMudancaDeStatus`, `AvisarListaEspera` (síncronos) |
 
@@ -71,7 +71,7 @@ Escolhas: [PostgreSQL](adrs/ADR-001-postgresql-como-banco-de-dados.md), [fila Re
 ### API `/api/v1`
 
 1. App → `nginx` → `app`; grupo `api` com limite de 60 requisições/min por usuário ou IP.
-2. `POST auth/token`: a clínica vem do slug `clinica` no corpo; valida e-mail e senha do paciente e devolve um token Sanctum ([ADR-009](adrs/ADR-009-autenticacao-do-app-com-sanctum.md)).
+2. `POST auth/token`: a clínica vem do slug `clinica` no corpo; valida e-mail e senha do paciente e devolve um token Sanctum ([ADR-010](adrs/ADR-010-autenticacao-do-app-com-sanctum.md)).
 3. Demais rotas: `auth:sanctum` + `tenant`; a clínica sai do paciente dono do token.
 4. `POST agendamentos`: numa transação com `lockForUpdate` no profissional, checa conflito (409) e se o horário está na agenda (422); com `reagendar_de`, cancela o anterior.
 
@@ -82,14 +82,14 @@ Mudança de status (painel, cancelamento ou reagendamento pela API) dispara `Age
 1. `scheduler` roda `lembretes:enfileirar` a cada 10 min (`withoutOverlapping`).
 2. O comando percorre as clínicas, seleciona agendamentos `agendado`/`confirmado` sem `lembrete_enviado_em` que começam nas próximas 24 h (fuso da clínica) e, com um lock de 1 h no cache por agendamento, despacha `EnviarLembreteAgendamento` na fila `notificacoes`.
 3. `worker` consome; o job ignora agendamento inativo ou já avisado e monta a mensagem (com link de teleconsulta, se houver).
-4. `CanalComFallback`: WhatsApp se `aceita_whatsapp` e há telefone ([ADR-015](adrs/ADR-015-whatsapp-cloud-api-com-fallback-para-sms.md)); sem aceite ou com erro, SMS ([ADR-007](adrs/ADR-007-sms-via-twilio-atras-da-interface-canallembrete.md)). Cada chamada tem timeout de 10 s.
+4. `CanalComFallback`: WhatsApp se `aceita_whatsapp` e há telefone ([ADR-016](adrs/ADR-016-whatsapp-cloud-api-com-fallback-para-sms.md)); sem aceite ou com erro, SMS ([ADR-008](adrs/ADR-008-sms-via-twilio-como-canal-de-lembrete.md)). Cada chamada tem timeout de 10 s.
 5. Sucesso grava `lembrete_enviado_em`. Falha em todos os canais lança `FalhaNoEnvioDoLembrete`: 3 tentativas (backoff 30/120/300 s, timeout do job 30 s) e depois `failed_jobs`.
 
 Com `LEMBRETES_WHATSAPP_DRIVER`/`LEMBRETES_SMS_DRIVER=log` (padrão), o canal apenas escreve no log.
 
 ## Modelo de dados
 
-PostgreSQL, um único schema, clínicas separadas por `tenant_id` ([ADR-014](adrs/ADR-014-schema-unico-com-tenant-id.md)). Fonte: `database/migrations`.
+PostgreSQL, um único schema, clínicas separadas por `tenant_id` ([ADR-015](adrs/ADR-015-schema-unico-com-tenant-id.md)). Fonte: `database/migrations`.
 
 | Tabela | Colunas principais | `tenant_id` |
 |---|---|---|
@@ -109,7 +109,7 @@ PostgreSQL, um único schema, clínicas separadas por `tenant_id` ([ADR-014](adr
 
 - `status`: `agendado`, `confirmado`, `cancelado`, `faltou`, `realizado`.
 - `inicio`/`fim` não carregam fuso; são interpretados no fuso da clínica.
-- CPF e notas usam o cast `encrypted` (AES-256-CBC com `APP_KEY`); a busca por CPF usa `cpf_hash`, HMAC-SHA256 com `CPF_HASH_KEY` ([ADR-013](adrs/ADR-013-criptografia-de-campos-pessoais-com-hash-do-cpf.md)).
+- CPF e notas usam o cast `encrypted` (AES-256-CBC com `APP_KEY`); a busca por CPF usa `cpf_hash`, HMAC-SHA256 com `CPF_HASH_KEY` ([ADR-014](adrs/ADR-014-criptografia-de-campos-pessoais-com-hash-do-cpf.md)).
 - Anexos ficam no S3 em `tenants/{tenant}/agendamentos/{agendamento}/{uuid}.{ext}`.
 
 ## Interfaces públicas
@@ -129,7 +129,7 @@ PostgreSQL, um único schema, clínicas separadas por `tenant_id` ([ADR-014](adr
 
 ### API v1 (`routes/api.php`, JSON)
 
-Versão na URL ([ADR-008](adrs/ADR-008-api-rest-versionada-para-o-app-do-paciente.md)). Só existe a v1. Autenticação: `Authorization: Bearer <token>`.
+Versão na URL ([ADR-009](adrs/ADR-009-api-rest-versionada-para-o-app-do-paciente.md)). Só existe a v1. Autenticação: `Authorization: Bearer <token>`.
 
 | Método e rota | Entrada | Resposta |
 |---|---|---|
@@ -158,10 +158,10 @@ As chaves de lembrete são lidas em `config/lembretes.php`.
 
 ## Escalabilidade
 
-- `app` não guarda estado local (sessão e cache no Redis, anexos no S3), o que permite várias instâncias atrás de um balanceador ([ADR-012](adrs/ADR-012-sessoes-no-redis.md), [ADR-011](adrs/ADR-011-anexos-no-s3-com-url-temporaria.md)).
+- `app` não guarda estado local (sessão e cache no Redis, anexos no S3), o que permite várias instâncias atrás de um balanceador ([ADR-013](adrs/ADR-013-sessoes-no-redis.md), [ADR-012](adrs/ADR-012-anexos-no-s3-com-url-temporaria.md)).
 - O envio dos lembretes roda no `worker`, fora da requisição; ele pode ser replicado, pois fila e locks são compartilhados. O compose sobe um de cada.
 - `scheduler` usa `withoutOverlapping`, mas não `onOneServer()`: com réplicas, cada uma dispara o comando (o lock por agendamento evita o despacho duplicado).
-- Um banco e um schema para todas as clínicas; `tenant_id` indexado; migration única por deploy ([ADR-014](adrs/ADR-014-schema-unico-com-tenant-id.md)).
+- Um banco e um schema para todas as clínicas; `tenant_id` indexado; migration única por deploy ([ADR-015](adrs/ADR-015-schema-unico-com-tenant-id.md)).
 - Pontos que crescem com o volume: `lembretes:enfileirar` percorre as clínicas em sequência a cada 10 min; `/agendamentos/novo` carrega todos os pacientes da clínica; `/profissionais` e `/lista-espera` não paginam.
 
 ## Segurança
@@ -169,7 +169,7 @@ As chaves de lembrete são lidas em `config/lembretes.php`.
 | Tema | Como está |
 |---|---|
 | Autenticação da equipe | sessão no Redis, senha bcrypt, CSRF, ID de sessão regenerado no login, cookie `HttpOnly` e `SameSite=Lax` |
-| Autenticação do paciente | token Sanctum por dispositivo ([ADR-009](adrs/ADR-009-autenticacao-do-app-com-sanctum.md)) |
+| Autenticação do paciente | token Sanctum por dispositivo ([ADR-010](adrs/ADR-010-autenticacao-do-app-com-sanctum.md)) |
 | Autorização | por clínica; não há controle por papel |
 | Isolamento | escopo global por `tenant_id`, validações `exists`/`unique` filtradas pela clínica, teste em `tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php` |
 | Dados sensíveis | CPF e notas criptografados na aplicação; `cpf`, `cpf_hash` e `senha` ocultos na serialização |
@@ -197,13 +197,13 @@ Observados no código e nos rastros. Nada aqui foi corrigido.
 | R2 | O escopo só age com contexto ativo; CLI, SQL cru e `DB::table` dependem de filtro manual | `app/Tenancy/TenantScope.php`, `396964c` |
 | R3 | `tenant_id` anulável nas 7 tabelas migradas | `database/migrations/2022_06_09_162000_add_tenant_id_to_tabelas_da_clinica.php`, `08fab1a` |
 | R4 | Sem autorização por papel: `User::ehAdmin()` não é usado e todo usuário da clínica vê notas clínicas | `app/Models/User.php`, `routes/web.php`, `resources/views/pacientes/show.blade.php` |
-| R5 | Tokens Sanctum sem expiração e sem rota ou código que os revogue, embora revogar tenha motivado a escolha | `config/sanctum.php`, `routes/api.php`, `4381c6b` |
+| R5 | Tokens Sanctum sem expiração e sem rota ou código que os revogue, embora revogar tenha motivado a escolha. Needs Input: política de expiração | `config/sanctum.php`, `routes/api.php`, `4381c6b` |
 | R6 | Login do painel sem limite de tentativas | `routes/web.php`, `app/Http/Controllers/Auth/LoginController.php` |
-| R7 | Nenhum proxy é confiável (`$proxies` sem valor): atrás de balanceador, IP e esquema HTTPS do cliente se perdem, e o limite por IP vira compartilhado. O ajuste `'*'` de `69b2887` sumiu no upgrade | `app/Http/Middleware/TrustProxies.php`, `40d1dc9` |
+| R7 | Nenhum proxy é confiável (`$proxies` sem valor): atrás de balanceador, IP e esquema HTTPS do cliente se perdem, e o limite por IP vira compartilhado. O ajuste `'*'` de `69b2887` sumiu no upgrade ([ADR-011](adrs/ADR-011-migracao-da-producao-para-a-aws.md)) | `app/Http/Middleware/TrustProxies.php`, `40d1dc9` |
 | R8 | A busca por CPF usa `GET`: o CPF vai na URL e tende a aparecer em logs de acesso, apesar de criptografado no banco | `resources/views/pacientes/index.blade.php`, `routes/web.php`, `98ff77d` |
 | R9 | `APP_KEY` e `CPF_HASH_KEY` de desenvolvimento versionadas; sem `CPF_HASH_KEY` o hash usa chave vazia sem erro | `.env.example`, `d1d3c8e`, `app/Criptografia/HashCpf.php` |
 | R10 | Sem rotação de chave: `pacientes:criptografar` trata o que não decifra como texto puro, e com outra `APP_KEY` cifraria de novo os dados | `app/Console/Commands/CriptografarDadosPacientes.php` |
-| R11 | A ata pede confirmar a conversão de CPF e notas; não há registro da confirmação | [ADR-013](adrs/ADR-013-criptografia-de-campos-pessoais-com-hash-do-cpf.md), `1896d92` |
+| R11 | A ata pede confirmar a conversão de CPF e notas; não há registro da confirmação | [ADR-014](adrs/ADR-014-criptografia-de-campos-pessoais-com-hash-do-cpf.md), `1896d92` |
 | R12 | O entrypoint roda `db:seed` na subida: um banco vazio recebe clínicas de demonstração com senha `password`. Needs Input: se a produção usa esta imagem | `docker/entrypoint.sh`, `database/seeders/DatabaseSeeder.php`, `eff7ee9` |
 
 ### Agenda e lembretes
@@ -217,7 +217,7 @@ Observados no código e nos rastros. Nada aqui foi corrigido.
 | R17 | Driver `log` é o padrão: sem as variáveis de driver, nada é enviado, o agendamento fica marcado como avisado e telefone e mensagem vão para o log | `config/lembretes.php`, `app/Lembretes/Canais/LogCanal.php`, `16d93d2` |
 | R18 | `lembrete_enviado_em` é gravado depois do envio: reentrega do job pode duplicar a mensagem | `app/Jobs/EnviarLembreteAgendamento.php`, `83763e2` |
 | R19 | Telefone sem DDD recebe `11`, inclusive em clínica de outra região | `app/Lembretes/Telefone.php`, `13eb367` |
-| R20 | Aceite de WhatsApp só no cadastro pelo painel; a API não grava e não há edição de paciente, logo não há como revogar o aceite nem trocar a senha do app | `app/Http/Controllers/PacienteController.php`, `routes/web.php`, `e1dc55f` |
+| R20 | Aceite de WhatsApp só no cadastro pelo painel; a API não grava e não há edição de paciente, logo não há como revogar o aceite nem trocar a senha do app. O anúncio de 2023 dizia que o aceite entraria no app «na próxima versão»; Needs Input: nenhuma fonte registra se entrou | `app/Http/Controllers/PacienteController.php`, `routes/web.php`, `e1dc55f` |
 
 ### Contrato e operação
 
