@@ -1,0 +1,103 @@
+@startuml horalis-c3
+!include <C4/C4_Component>
+
+title C3 - Componentes da aplicação Laravel (imagem horalis-app: containers app, worker e scheduler)
+
+Person(equipe, "Equipe da clínica")
+System_Ext(appmovel, "App do paciente", "Fora deste repositório")
+Container(nginx, "nginx", "nginx 1.27")
+
+Container_Boundary(aplicacao, "Aplicação Laravel") {
+    Boundary(http, "Processo app (PHP-FPM)") {
+        Component(auth, "Authenticate / auth:sanctum", "Middleware", "Sessão (equipe) ou token (paciente)")
+        Component(identificar, "IdentificarTenant", "Middleware tenant", "Define a clínica do usuário autenticado")
+        Component(login, "LoginController", "Controller web", "Login e logout da equipe")
+        Component(painel, "AgendaController, AgendamentoController", "Controllers web", "Agenda, marcação e status")
+        Component(cadastros, "PacienteController, ProfissionalController, ListaEsperaController", "Controllers web", "Pacientes, profissionais e lista de espera")
+        Component(anexoctl, "AnexoController", "Controller web", "Envio e download de anexos")
+        Component(apiauth, "Api\\V1\\AuthController", "Controller API", "Emite token do paciente")
+        Component(apiagenda, "Api\\V1\\HorarioController, Api\\V1\\AgendamentoController", "Controllers API", "Horários, marcar, listar e cancelar; AgendamentoResource")
+    }
+
+    Boundary(dominio, "Domínio compartilhado") {
+        Component(tenancy, "TenantContext, TenantScope, BelongsToTenant", "Tenancy", "Filtra e preenche tenant_id")
+        Component(disponibilidade, "Disponibilidade", "App\\Agenda", "Horários livres, conflito, bloqueios e feriados")
+        Component(anexos, "ArmazenamentoAnexos", "App\\Anexos", "Grava no S3 e assina URL temporária")
+        Component(cpf, "HashCpf, Rules\\Cpf", "App\\Criptografia", "Hash e validação de CPF")
+        Component(models, "Models Eloquent", "Tenant, User, Paciente, Agendamento, Anexo, Profissional, Servico, Disponibilidade, Bloqueio, ListaEspera", "Persistência e campos criptografados")
+        Component(evento, "AgendamentoStatusAlterado", "Event", "Disparado por Agendamento::alterarStatus")
+        Component(listeners, "RegistrarMudancaDeStatus, AvisarListaEspera", "Listeners síncronos", "Log e marcação da lista de espera")
+    }
+
+    Boundary(assincrono, "Processos scheduler, worker e CLI") {
+        Component(schedule, "Console\\Kernel", "Schedule", "lembretes:enfileirar a cada 10 min")
+        Component(enfileirar, "EnfileirarLembretes", "Command", "Seleciona e despacha lembretes por clínica")
+        Component(manuais, "RelatorioFaltas, CriptografarDadosPacientes", "Commands manuais", "Relatório de faltas e conversão de dados")
+        Component(job, "EnviarLembreteAgendamento", "Job (fila notificacoes)", "Monta e envia o lembrete")
+        Component(fabrica, "FabricaDeCanais", "App\\Lembretes", "Monta a cadeia; driver log usa LogCanal")
+        Component(fallback, "CanalComFallback", "CanalLembrete", "Tenta os canais em ordem")
+        Component(wa, "WhatsAppCloud", "CanalLembrete", "Template via Cloud API")
+        Component(sms, "SmsTwilio", "CanalLembrete", "SMS via Twilio")
+    }
+
+    Component(handler, "Exceptions\\Handler", "sentry-laravel", "Envia exceções de qualquer processo")
+}
+
+ContainerDb(postgres, "postgres", "PostgreSQL 16")
+ContainerDb(redis, "redis", "Redis 7.2")
+ContainerDb(s3, "s3", "S3 (dev: s3mock)")
+System_Ext(whatsapp, "WhatsApp Cloud API", "Meta")
+System_Ext(twilio, "Twilio", "SMS")
+System_Ext(sentry, "Sentry")
+
+Rel(equipe, nginx, "Usa", "HTTP/HTML")
+Rel(appmovel, nginx, "Chama", "HTTP/JSON")
+Rel(nginx, auth, "Rotas autenticadas", "FastCGI")
+Rel(nginx, login, "/login", "FastCGI")
+Rel(nginx, apiauth, "/api/v1/auth/token", "FastCGI")
+Rel(auth, identificar, "Em seguida")
+Rel(identificar, tenancy, "Define o contexto")
+Rel(identificar, painel, "Libera")
+Rel(identificar, cadastros, "Libera")
+Rel(identificar, anexoctl, "Libera")
+Rel(identificar, apiagenda, "Libera")
+Rel(apiauth, tenancy, "Define contexto pelo slug")
+
+Rel(login, models, "Autentica User")
+Rel(apiauth, models, "Autentica Paciente e cria token")
+Rel(painel, disponibilidade, "Checa bloqueio e conflito")
+Rel(apiagenda, disponibilidade, "Calcula horários livres")
+Rel(painel, models, "Usa")
+Rel(cadastros, models, "Usa")
+Rel(cadastros, cpf, "Valida e busca CPF")
+Rel(apiagenda, models, "Usa")
+Rel(anexoctl, anexos, "Grava e assina URL")
+Rel(anexos, models, "Cria Anexo")
+Rel(disponibilidade, models, "Consulta")
+Rel(models, tenancy, "Escopo global")
+Rel(models, cpf, "Gera cpf_hash")
+Rel(models, evento, "Dispara")
+Rel(evento, listeners, "Notifica")
+Rel(listeners, models, "Marca avisado_em")
+
+Rel(schedule, enfileirar, "Executa")
+Rel(enfileirar, models, "Seleciona agendamentos")
+Rel(enfileirar, job, "Despacha", "fila Redis")
+Rel(manuais, models, "Lê e atualiza")
+Rel(job, models, "Lê e marca lembrete_enviado_em")
+Rel(job, fallback, "Envia por CanalLembrete")
+Rel(fabrica, fallback, "Cria")
+Rel(fallback, wa, "1º canal")
+Rel(fallback, sms, "Alternativa")
+
+Rel(models, postgres, "Lê e grava", "SQL/TCP")
+Rel(login, redis, "Sessão", "RESP")
+Rel(enfileirar, redis, "Fila e lock", "RESP")
+Rel(job, redis, "Consumido da fila", "RESP")
+Rel(anexos, s3, "Grava objeto", "S3 API/HTTP")
+Rel(wa, whatsapp, "Envia template", "HTTPS/JSON")
+Rel(sms, twilio, "Envia SMS", "HTTPS/form")
+Rel(handler, sentry, "Reporta", "HTTPS")
+
+SHOW_LEGEND()
+@enduml
