@@ -3,7 +3,7 @@
 - Status: Accepted
 - Data: 2019-04-02
 - Decisores: Helena Duarte, Rafael Lima, Juliana Prado
-- Relações: Relates to [ADR-008](ADR-008-api-rest-versionada-para-o-app-do-paciente.md)
+- Relações: Relates to [ADR-009](ADR-009-api-rest-versionada-para-o-app-do-paciente.md)
 
 ## Contexto e problema
 
@@ -25,7 +25,7 @@ Motivos registrados: o time domina PHP e Laravel; com três meses não há espa�
 ### Positivas
 
 - Sem front-end separado nem build de JavaScript; o visual vem de um CSS em `public/css/painel.css`.
-- Quando veio o app do paciente, a API foi colocada no mesmo monólito ([ADR-008](ADR-008-api-rest-versionada-para-o-app-do-paciente.md)).
+- Quando veio o app do paciente, a API foi colocada no mesmo monólito ([ADR-009](ADR-009-api-rest-versionada-para-o-app-do-paciente.md)).
 
 ### Negativas
 

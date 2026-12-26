@@ -1,9 +1,9 @@
-# ADR-015: WhatsApp Cloud API como canal principal, com fallback para SMS
+# ADR-016: WhatsApp Cloud API como canal principal, com fallback para SMS
 
 - Status: Accepted
 - Data: 2023-09-12
 - Decisores: Rafael Lima, Juliana Prado; Needs Input: nenhuma fonte registra a reunião ou os demais decisores
-- Relações: Amends [ADR-007](ADR-007-sms-via-twilio-atras-da-interface-canallembrete.md)
+- Relações: Amends [ADR-008](ADR-008-sms-via-twilio-como-canal-de-lembrete.md); Depends on [ADR-007](ADR-007-interface-canallembrete-para-canais-de-lembrete.md)
 
 ## Contexto e problema
 
@@ -17,7 +17,7 @@ O SMS funcionava, mas é caro por mensagem e lido bem menos que o WhatsApp. Um p
 
 ## Decisão
 
-WhatsApp é o canal principal em todas as clínicas, só para pacientes com `aceita_whatsapp`; sem aceite, ou se a mensagem falhar, sai SMS. A cadeia é uma implementação de `CanalLembrete`; a lista `whatsapp`, `sms` é fixa na configuração e substitui a escolha de um canal único por ambiente.
+WhatsApp é o canal principal em todas as clínicas, só para pacientes com `aceita_whatsapp`; sem aceite, ou se a mensagem falhar, sai SMS. A cadeia é uma implementação de `CanalLembrete` ([ADR-007](ADR-007-interface-canallembrete-para-canais-de-lembrete.md)); a lista `whatsapp`, `sms` é fixa na configuração e substitui a escolha de um canal único por ambiente ([ADR-008](ADR-008-sms-via-twilio-como-canal-de-lembrete.md)).
 
 ## Consequências
 

@@ -1,4 +1,4 @@
-# ADR-013: Criptografia de CPF e notas clínicas, com hash do CPF para busca
+# ADR-014: Criptografia de CPF e notas clínicas, com hash do CPF para busca
 
 - Status: Accepted
 - Data: 2022-05-04
@@ -24,7 +24,7 @@ A equipe avaliava juntar os dados de todas as clínicas, o que retira a proteç�
 
 - Quem olha a tabela vê texto embaralhado.
 - A busca por CPF continua funcionando.
-- Cumpre a condição para o schema único (ADR-014).
+- Cumpre a condição para o schema único (ADR-015).
 
 ### Negativas
 

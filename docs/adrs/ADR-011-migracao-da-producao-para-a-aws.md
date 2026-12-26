@@ -1,4 +1,4 @@
-# ADR-010: Migração da produção da VPS para a AWS
+# ADR-011: Migração da produção da VPS para a AWS
 
 - Status: Accepted
 - Data: 2021-06-07
@@ -26,8 +26,8 @@ Needs Input: o postmortem cita uma pipeline de deploy que não está no reposit�
 
 ### Positivas
 
-- Redis gerenciado (ElastiCache) disponível, reaproveitado para as sessões ([ADR-012](ADR-012-sessoes-no-redis.md)).
-- Bucket S3 na mesma nuvem, usado depois para os anexos ([ADR-011](ADR-011-anexos-no-s3-com-url-temporaria.md)).
+- Redis gerenciado (ElastiCache) disponível, reaproveitado para as sessões ([ADR-013](ADR-013-sessoes-no-redis.md)).
+- Bucket S3 na mesma nuvem, usado depois para os anexos ([ADR-012](ADR-012-anexos-no-s3-com-url-temporaria.md)).
 
 ### Negativas
 

@@ -3,7 +3,7 @@
 - Status: Superseded
 - Data: 2019-06-03
 - Decisores: Rafael Lima, Juliana Prado
-- Relações: Superseded by [ADR-006](ADR-006-fila-redis-com-worker-para-lembretes.md); Relates to [ADR-007](ADR-007-sms-via-twilio-atras-da-interface-canallembrete.md)
+- Relações: Superseded by [ADR-006](ADR-006-fila-redis-com-worker-para-lembretes.md); Relates to [ADR-008](ADR-008-sms-via-twilio-como-canal-de-lembrete.md)
 
 ## Contexto e problema
 
@@ -18,7 +18,7 @@ O escopo combinado do MVP incluía lembrete do atendimento por e-mail. Havia tr�
 
 O comando `lembretes:enviar`, agendado a cada 10 minutos, busca os agendamentos das próximas 24 horas sem lembrete, envia o e-mail de forma síncrona pelo SMTP e grava `lembrete_enviado_em`. A escolha pelo síncrono foi declarada provisória, pelo volume da época.
 
-Esta ADR é substituída, e não apenas emendada, porque o que ela decide (enviar dentro do comando) deixou de existir por inteiro na [ADR-006](ADR-006-fila-redis-com-worker-para-lembretes.md). O agendamento a cada 10 minutos continuou, só para enfileirar. O canal mudou depois ([ADR-007](ADR-007-sms-via-twilio-atras-da-interface-canallembrete.md)).
+Esta ADR é substituída, e não apenas emendada, porque o que ela decide (enviar dentro do comando) deixou de existir por inteiro na [ADR-006](ADR-006-fila-redis-com-worker-para-lembretes.md). O agendamento a cada 10 minutos continuou, só para enfileirar. O canal mudou depois ([ADR-008](ADR-008-sms-via-twilio-como-canal-de-lembrete.md)).
 
 ## Consequências
 

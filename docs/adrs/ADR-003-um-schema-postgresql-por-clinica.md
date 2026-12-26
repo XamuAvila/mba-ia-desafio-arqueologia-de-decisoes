@@ -3,7 +3,7 @@
 - Status: Superseded
 - Data: 2019-04-02
 - Decisores: Helena Duarte, Rafael Lima, Juliana Prado (orientação do advogado Dr. Otávio)
-- Relações: Superseded by [ADR-014](ADR-014-schema-unico-com-tenant-id.md); Depends on [ADR-001](ADR-001-postgresql-como-banco-de-dados.md)
+- Relações: Superseded by [ADR-015](ADR-015-schema-unico-com-tenant-id.md); Depends on [ADR-001](ADR-001-postgresql-como-banco-de-dados.md)
 
 ## Contexto e problema
 
@@ -28,7 +28,7 @@ Cada clínica ganha o schema `clinica_<slug>` com as mesmas tabelas; `public` gu
 
 - Exigiu um jeito próprio de rodar migrations em todos os schemas e de criar o schema de cada clínica nova.
 - Migration de tabela de clínica tinha de ir para `database/migrations/tenant`; na pasta normal, a tabela é criada só no `public` e a tela quebra.
-- O tempo de deploy cresce com o número de clínicas: em 12/04/2022, a migration levou cerca de 5h30 em 380 schemas, com erro 500 nas clínicas ainda não migradas. Foi o que levou à [ADR-014](ADR-014-schema-unico-com-tenant-id.md).
+- O tempo de deploy cresce com o número de clínicas: em 12/04/2022, a migration levou cerca de 5h30 em 380 schemas, com erro 500 nas clínicas ainda não migradas. Foi o que levou à [ADR-015](ADR-015-schema-unico-com-tenant-id.md).
 
 ## Evidências
 

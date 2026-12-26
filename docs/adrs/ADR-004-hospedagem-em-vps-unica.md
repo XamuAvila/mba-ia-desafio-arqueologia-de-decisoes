@@ -3,7 +3,7 @@
 - Status: Superseded
 - Data: 2019-04-02
 - Decisores: Rafael Lima; Needs Input: nenhuma fonte registra quem mais aprovou
-- Relações: Superseded by [ADR-010](ADR-010-migracao-da-producao-para-a-aws.md)
+- Relações: Superseded by [ADR-011](ADR-011-migracao-da-producao-para-a-aws.md)
 
 ## Contexto e problema
 

@@ -1,9 +1,9 @@
-# ADR-012: Sessões no Redis
+# ADR-013: Sessões no Redis
 
 - Status: Accepted
 - Data: 2021-08-10
 - Decisores: Rafael Lima
-- Relações: Depends on [ADR-010](ADR-010-migracao-da-producao-para-a-aws.md); Relates to [ADR-011](ADR-011-anexos-no-s3-com-url-temporaria.md)
+- Relações: Depends on [ADR-011](ADR-011-migracao-da-producao-para-a-aws.md); Relates to [ADR-012](ADR-012-anexos-no-s3-com-url-temporaria.md)
 
 ## Contexto e problema
 

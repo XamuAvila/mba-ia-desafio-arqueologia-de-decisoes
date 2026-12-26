@@ -1,9 +1,9 @@
-# ADR-014: Schema único com tenant_id e escopo global
+# ADR-015: Schema único com tenant_id e escopo global
 
 - Status: Accepted
 - Data: 2022-05-20
 - Decisores: Rafael Lima, Juliana Prado, Marcos Teixeira, Thiago Fonseca, Beatriz Nogueira
-- Relações: Supersedes [ADR-003](ADR-003-um-schema-postgresql-por-clinica.md); Amends [ADR-009](ADR-009-autenticacao-do-app-com-sanctum.md); Depends on [ADR-013](ADR-013-criptografia-de-campos-pessoais-com-hash-do-cpf.md)
+- Relações: Supersedes [ADR-003](ADR-003-um-schema-postgresql-por-clinica.md); Amends [ADR-010](ADR-010-autenticacao-do-app-com-sanctum.md); Depends on [ADR-014](ADR-014-criptografia-de-campos-pessoais-com-hash-do-cpf.md)
 
 ## Contexto e problema
 
@@ -18,7 +18,7 @@ Em 12/04/2022 o `tenants:migrate` levou 5h30 em 380 schemas, com clínicas em er
 
 ## Decisão
 
-Tabelas de clínica no schema `public` com `tenant_id`; a trait `BelongsToTenant` aplica o escopo global e preenche o campo na criação; um middleware identifica a clínica pelo usuário logado ou pelo dono do token. Migrations voltam a ser `php artisan migrate`. A unificação só começou depois da criptografia por campo ([ADR-013](ADR-013-criptografia-de-campos-pessoais-com-hash-do-cpf.md)).
+Tabelas de clínica no schema `public` com `tenant_id`; a trait `BelongsToTenant` aplica o escopo global e preenche o campo na criação; um middleware identifica a clínica pelo usuário logado ou pelo dono do token. Migrations voltam a ser `php artisan migrate`. A unificação só começou depois da criptografia por campo ([ADR-014](ADR-014-criptografia-de-campos-pessoais-com-hash-do-cpf.md)).
 
 Motivo: o deploy. A migration roda uma vez só e não há mais estado misto.
 

@@ -1,9 +1,9 @@
-# ADR-008: API REST versionada na URL (/api/v1) para o app do paciente
+# ADR-009: API REST versionada na URL (/api/v1) para o app do paciente
 
 - Status: Accepted
 - Data: 2021-02-17
 - Decisores: Rafael Lima, Beatriz Nogueira, Marcos Teixeira
-- Relações: Relates to [ADR-002](ADR-002-monolito-laravel-com-telas-blade.md); Relates to [ADR-009](ADR-009-autenticacao-do-app-com-sanctum.md)
+- Relações: Relates to [ADR-002](ADR-002-monolito-laravel-com-telas-blade.md); Relates to [ADR-010](ADR-010-autenticacao-do-app-com-sanctum.md)
 
 ## Contexto e problema
 

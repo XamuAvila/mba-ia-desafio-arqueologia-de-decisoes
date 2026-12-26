@@ -1,9 +1,9 @@
-# ADR-011: Anexos no S3 com URL temporária
+# ADR-012: Anexos no S3 com URL temporária
 
 - Status: Accepted
 - Data: 2021-08-10
 - Decisores: Rafael Lima, Thiago Fonseca, Juliana Prado
-- Relações: Depends on [ADR-010](ADR-010-migracao-da-producao-para-a-aws.md); Relates to [ADR-012](ADR-012-sessoes-no-redis.md)
+- Relações: Depends on [ADR-011](ADR-011-migracao-da-producao-para-a-aws.md); Relates to [ADR-013](ADR-013-sessoes-no-redis.md)
 
 ## Contexto e problema
 
